@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 视频提示词库 · Muse Video / Image 提示词合集</title>
+<meta name="description" content="AI 视频与图片提示词合集：按模型、分类、画幅筛选，关键词搜全文，一键复制提示词。">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>🎬 AI 视频提示词库</h1>
+    <p class="sub" id="statsLine">加载中…</p>
+    <div class="searchbar">
+      <input id="q" type="search" placeholder="搜索标题 / 标签 / 提示词全文，如：自拍、女友视角、舞蹈…" autocomplete="off">
+    </div>
+    <div class="filters">
+      <label>模型 <select id="fModel"><option value="">全部</option></select></label>
+      <label>类型 <select id="fKind"><option value="">全部</option><option value="video">视频</option><option value="image">图片</option></select></label>
+      <label>分类 <select id="fCat"><option value="">全部</option></select></label>
+      <label>画幅 <select id="fRatio"><option value="">全部</option></select></label>
+      <label>排序 <select id="fSort"><option value="default">默认</option><option value="title">标题</option><option value="long">正文最长</option></select></label>
+      <button id="reset" type="button">重置</button>
+    </div>
+    <div class="chips" id="catChips"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="resultline" id="resultLine"></p>
+  <section class="grid" id="grid"></section>
+  <p class="empty" id="empty" hidden>没有符合条件的提示词，换个关键词或重置筛选试试。</p>
+  <div class="more"><button id="moreBtn" type="button" hidden>加载更多</button></div>
+</main>
+
+<footer class="wrap foot">
+  <p>提示词来源：自有精选库 + <a href="https://github.com/museaigen/awesome-muse-prompts" target="_blank" rel="noopener">Awesome Muse Prompts</a>（MIT 许可，Copyright © 2026 Muse AI Generator）。每条详情内标注来源与许可；媒体文件未搬运，原文链接见详情。</p>
+</footer>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <button class="close" id="modalClose" type="button" aria-label="关闭">✕</button>
+    <h2 id="mTitle"></h2>
+    <p class="badges" id="mBadges"></p>
+    <div class="actions">
+      <button id="copyBtn" type="button">📋 复制提示词</button>
+      <a id="srcLink" href="#" target="_blank" rel="noopener" hidden>查看原文 ↗</a>
+    </div>
+    <p class="srcinfo" id="mSource"></p>
+    <pre id="mContent"></pre>
+  </div>
+</div>
+<div class="toast" id="toast" hidden>已复制到剪贴板</div>
+
+<script src="assets/app.js"></script>
+</body>
+</html>
