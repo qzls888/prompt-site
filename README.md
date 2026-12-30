@@ -2,17 +2,21 @@
 
 DX STUDIO 式提示词站（只参考形态，不使用其数据）：卡片墙、按模型/类型/分类/画幅筛选、关键词搜全文、详情弹窗、一键复制、加载更多、手机端适配。纯静态站，零构建。
 
-## 数据（337 条，2026-12-30 构建）
+## 数据（2953 条，2026-12-30 扩量构建）
 
 | 来源 | 条数 | 许可 |
 |---|---|---|
 | 自有精选库（提示词精选-318条.json） | 318 | 自有数据 |
 | Awesome Muse Prompts（github.com/museaigen/awesome-muse-prompts）新增 | 19 | MIT |
-| 合计 | **337**（视频 323 / 图片 14，27 个分类） | |
+| Awesome AI Video Prompts 手写精选（12 场景 × 9 模型） | 108 | MIT |
+| Awesome AI Video Prompts 导入库（10 个 MIT 合集，去重后） | 2508 | MIT |
+| 合计 | **2953**（视频 2939 / 图片 14，123 个分类，37 个模型） | |
 
-构建过程：自有自定义 6 条中 3 条为【缺失标注】占位（跳过）、3 条与精选库重复（去重）；GitHub 源共 151 条，其中 132 条与自有精选库重复（标题/正文去重），实际新增 19 条。每条保留来源与许可标注，GitHub 条目带原文链接。**媒体（视频/封面图）未搬运、未热链**，卡片封面为纯色渐变占位。
+构建过程：首批 337 条同前（自有自定义 3 条占位跳过、3 条重复；Muse GitHub 源 151 条中 132 条重复，新增 19）。扩量源 FreeCreateApp/awesome-ai-video-prompts 共 2617 条（108 手写精选 + 2509 导入，条数与仓库 README 一致，LICENSE 为 MIT），按正文规范化与现有数据去重 1 条，实际新增 2616 条。每条保留来源、许可、署名与原文链接（导入条目保留上游 attribution/upstreamCredit/upstreamTier）。**媒体（视频/封面图）未搬运、未热链**，卡片封面为纯色渐变占位。
 
-MIT 许可要求保留版权声明：Copyright (c) 2026 Muse AI Generator (https://www.museaigen.com)，已标注在站脚与本文件。
+MIT 许可要求保留版权声明：Copyright (c) 2026 Muse AI Generator (https://www.museaigen.com)；Copyright (c) 2026 FreeCreate (https://freecreate.app)，已标注在站脚与本文件。
+
+扩量导入：`python3 tools/import_freecreate.py data/prompts.json <仓库>/prompts/generated.json <仓库>/prompts/library.json <输出目录>`（外部 JSON 建议沙箱解析）。
 
 数据文件：`data/prompts.json`（meta + items）、`data/stats.json`（统计）。重建数据：
 

@@ -7,9 +7,11 @@ const HUES = [335, 25, 265, 200, 160, 45, 300, 190];
 const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % HUES.length; return HUES[h]; };
 
 async function load() {
-  const r = await fetch('data/prompts.json');
+  const r = await fetch('data/index.json');
   const d = await r.json();
-  ALL = d.items;
+  const parts = await Promise.all(d.shards.map(s => fetch('data/' + s).then(x => x.json())));
+  ALL = parts.flatMap(p => p.items);
+  ALL.forEach(i => i._s = (i.title + ' ' + i.model + ' ' + i.category + ' ' + (i.tags || []).join(' ') + ' ' + i.content).toLowerCase());
   const m = d.meta;
   $('statsLine').textContent = `共 ${m.total} 条 · 视频 ${m.byKind.video || 0} · 图片 ${m.byKind.image || 0} · ${Object.keys(m.byCategory).length} 个分类 · 一键复制直接用`;
   fillSelect('fModel', Object.keys(m.byModel));
@@ -37,7 +39,7 @@ function apply() {
   filtered = ALL.filter(i =>
     (!model || i.model === model) && (!kind || i.kind === kind) &&
     (!cat || i.category === cat) && (!ratio || i.ratio === ratio) &&
-    (!q || (i.title + ' ' + i.category + ' ' + (i.tags || []).join(' ') + ' ' + i.content).toLowerCase().includes(q)));
+    (!q || i._s.includes(q)));
   if (sort === 'title') filtered.sort((a, b) => a.title.localeCompare(b.title, 'zh'));
   if (sort === 'long') filtered.sort((a, b) => b.content.length - a.content.length);
   shown = 0;
@@ -70,8 +72,6 @@ function more() {
   shown += slice.length;
   $('moreBtn').hidden = shown >= filtered.length;
   if (shown) $('resultLine').textContent = `找到 ${filtered.length} 条，已显示 ${shown} 条`;
-  document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openModal(b.dataset.open));
-  document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyText(byId(b.dataset.copy).content));
 }
 const byId = id => ALL.find(i => i.id === id);
 function openModal(id) {
@@ -80,7 +80,9 @@ function openModal(id) {
   $('mBadges').innerHTML = [current.model, current.kind === 'image' ? '图片' : '视频', current.category, current.ratio, current.duration, ...(current.tags || [])]
     .filter(Boolean).map(t => `<span class="tag">${esc(t)}</span>`).join('');
   $('mContent').textContent = current.content;
-  $('mSource').textContent = `来源：${current.source} · 许可：${current.license}`;
+  $('mSource').textContent = `来源：${current.source} · 许可：${current.license}` +
+    (current.attribution ? ` · 署名：${current.attribution}` : '') +
+    (current.upstreamCredit ? ` · 原作者：${current.upstreamCredit}` : '');
   const a = $('srcLink');
   if (current.sourceUrl) { a.href = current.sourceUrl; a.hidden = false; } else a.hidden = true;
   $('modal').hidden = false;
@@ -97,7 +99,13 @@ async function copyText(text) {
   const t = $('toast'); t.hidden = false;
   setTimeout(() => t.hidden = true, 1600);
 }
-['q'].forEach(id => $(id).addEventListener('input', apply));
+let qTimer;
+$('q').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(apply, 150); });
+$('grid').addEventListener('click', e => {
+  const o = e.target.closest('[data-open]'), c = e.target.closest('[data-copy]');
+  if (o) openModal(o.dataset.open);
+  if (c) copyText(byId(c.dataset.copy).content);
+});
 ['fModel', 'fKind', 'fCat', 'fRatio', 'fSort'].forEach(id => $(id).addEventListener('change', apply));
 $('moreBtn').onclick = more;
 $('reset').onclick = () => {
