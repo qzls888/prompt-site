@@ -63,8 +63,8 @@ function apply() {
 function card(i) {
   const h = hue(i.category);
   const meta = [i.ratio, i.duration].filter(Boolean).join(' · ');
-  return `<article class="card">
-    <div class="cover" ${i.video ? `data-play="${i.id}" title="点击播放预览"` : ''} style="background:linear-gradient(135deg,hsl(${h},65%,42%),hsl(${(h + 60) % 360},70%,30%))">
+  return `<article class="card" data-card="${i.id}">
+    <div class="cover" ${i.video ? `data-play="${i.id}" title="点击播放预览"` : `data-open="${i.id}" title="点击查看详情"`} style="background:linear-gradient(135deg,hsl(${h},65%,42%),hsl(${(h + 60) % 360},70%,30%))">
       ${i.image ? `<img src="${esc(i.image.startsWith('/posters/') ? 'https://raw.githubusercontent.com/SkyNotSilent/awesome-MiniMax-H3-cases/main/public' + i.image : i.image)}" alt="${esc(i.title)}效果图" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
       ${i.video ? '<span class="playbtn">▶</span>' : ''}
       <span class="kind">${i.kind === 'image' ? '🖼️' : '🎞️'}</span>
@@ -72,7 +72,7 @@ function card(i) {
       ${meta ? `<span class="meta">${esc(meta)}</span>` : ''}
     </div>
     <div class="body">
-      <h3>${esc(i.title)}</h3>
+      <h3 data-open="${i.id}" title="点击查看详情">${esc(i.title)}</h3>
       <p class="preview">${esc(i.content.slice(0, 160))}…</p>
       <div class="tags"><span class="tag">${esc(i.model)}</span><span class="tag">${esc(i.category)}</span>${(i.tags || []).slice(0, 3).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
       <div class="cardbtns">
@@ -98,8 +98,10 @@ function openModal(id) {
   $('mSource').textContent = `来源：${current.source} · 许可：${current.license}` +
     (current.attribution ? ` · 署名：${current.attribution}` : '') +
     (current.upstreamCredit ? ` · 原作者：${current.upstreamCredit}` : '');
-  const mv = $('mVideo'), tip = $('mVideoTip');
+  const mv = $('mVideo'), tip = $('mVideoTip'), mi = $('mImg');
   tip.hidden = true;
+  const imgSrc = current.image ? (current.image.startsWith('/posters/') ? 'https://raw.githubusercontent.com/SkyNotSilent/awesome-MiniMax-H3-cases/main/public' + current.image : current.image) : '';
+  if (!current.video && imgSrc) { mi.src = imgSrc; mi.hidden = false; } else { mi.removeAttribute('src'); mi.hidden = true; }
   if (current.video) {
     mv.referrerPolicy = 'no-referrer';
     mv.src = current.video;
@@ -162,11 +164,14 @@ async function copyText(text) {
 let qTimer;
 $('q').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(apply, 150); });
 $('grid').addEventListener('click', e => {
+  const c = e.target.closest('[data-copy]');
+  if (c) { copyText(byId(c.dataset.copy).content); return; }
   const p = e.target.closest('[data-play]');
   if (p) { togglePreview(p); return; }
-  const o = e.target.closest('[data-open]'), c = e.target.closest('[data-copy]');
-  if (o) openModal(o.dataset.open);
-  if (c) copyText(byId(c.dataset.copy).content);
+  const o = e.target.closest('[data-open]');
+  if (o) { openModal(o.dataset.open); return; }
+  const card = e.target.closest('[data-card]');
+  if (card) openModal(card.dataset.card);
 });
 if (matchMedia('(hover:hover)').matches) {
   $('grid').addEventListener('mouseover', e => {
