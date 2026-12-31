@@ -1,6 +1,10 @@
 'use strict';
 const PAGE = 24;
 let ALL = [], filtered = [], shown = 0, current = null;
+let CAT_ZH = {}, TAG_ZH = {};
+const catZh = c => CAT_ZH[c] || c;
+const tagZh = t => TAG_ZH[t] || catZh(t) || t;
+const showTags = tags => (tags || []).filter(t => !/^(evidence:|stability:)/.test(t));
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const HUES = [335, 25, 265, 200, 160, 45, 300, 190];
@@ -19,18 +23,22 @@ async function load() {
     });
   } catch {}
   try {
+    const zh = await fetch('data/category-zh.json').then(x => x.json());
+    CAT_ZH = zh.category || {}; TAG_ZH = zh.tags || {};
+  } catch {}
+  try {
     const videos = await fetch('data/videos.json').then(x => x.json());
     ALL.forEach(i => { if (videos[i.id]) i.video = videos[i.id]; });
   } catch {}
-  ALL.forEach(i => i._s = (i.title + ' ' + i.model + ' ' + i.category + ' ' + (i.tags || []).join(' ') + ' ' + i.content).toLowerCase());
+  ALL.forEach(i => i._s = (i.title + ' ' + i.model + ' ' + i.category + ' ' + catZh(i.category) + ' ' + (i.tags || []).join(' ') + ' ' + (i.tags || []).map(tagZh).join(' ') + ' ' + i.content).toLowerCase());
   const m = d.meta;
   $('statsLine').textContent = `共 ${m.total} 条 · 可播放视频 ${m.withVideo || 0} 条 · 真实示例图 ${m.withRealImage || 0} 条 · 分类示例封面 ${m.withCategoryCover || 0} 条 · 一键复制直接用`;
   fillSelect('fModel', Object.keys(m.byModel));
-  fillSelect('fCat', Object.keys(m.byCategory));
+  fillSelect('fCat', Object.keys(m.byCategory), catZh);
   fillSelect('fRatio', Object.keys(m.byRatio).filter(x => x !== '未标注'));
   const top = Object.entries(m.byCategory).slice(0, 10);
   $('catChips').innerHTML = top.map(([c, n]) =>
-    `<button type="button" class="chip" data-cat="${esc(c)}">${esc(c)} ${n}</button>`).join('');
+    `<button type="button" class="chip" data-cat="${esc(c)}">${esc(catZh(c))} ${n}</button>`).join('');
   document.querySelectorAll('.chip').forEach(ch => ch.onclick = () => {
     const on = ch.classList.contains('on');
     document.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
@@ -40,8 +48,8 @@ async function load() {
   });
   apply();
 }
-function fillSelect(id, vals) {
-  $(id).innerHTML += vals.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+function fillSelect(id, vals, label = v => v) {
+  $(id).innerHTML += vals.map(v => `<option value="${esc(v)}">${esc(label(v))}</option>`).join('');
 }
 function apply() {
   const q = $('q').value.trim().toLowerCase();
@@ -74,7 +82,7 @@ function card(i) {
     <div class="body">
       <h3 data-open="${i.id}" title="点击查看详情">${esc(i.title)}</h3>
       <p class="preview">${esc(i.content.slice(0, 160))}…</p>
-      <div class="tags"><span class="tag">${esc(i.model)}</span><span class="tag">${esc(i.category)}</span>${(i.tags || []).slice(0, 3).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+      <div class="tags"><span class="tag">${esc(i.model)}</span><span class="tag">${esc(catZh(i.category))}</span>${showTags(i.tags).slice(0, 3).map(t => `<span class="tag">${esc(tagZh(t))}</span>`).join('')}</div>
       <div class="cardbtns">
         <button type="button" data-open="${i.id}">查看全文</button>
         <button type="button" class="copy" data-copy="${i.id}">复制提示词</button>
@@ -92,7 +100,7 @@ const byId = id => ALL.find(i => i.id === id);
 function openModal(id) {
   current = byId(id);
   $('mTitle').textContent = current.title;
-  $('mBadges').innerHTML = [current.model, current.kind === 'image' ? '图片' : '视频', current.category, current.ratio, current.duration, ...(current.tags || [])]
+  $('mBadges').innerHTML = [current.model, current.kind === 'image' ? '图片' : '视频', catZh(current.category), current.ratio, current.duration, ...showTags(current.tags).map(tagZh)]
     .filter(Boolean).map(t => `<span class="tag">${esc(t)}</span>`).join('');
   $('mContent').textContent = current.content;
   $('mSource').textContent = `来源：${current.source} · 许可：${current.license}` +
