@@ -1,0 +1,24 @@
+PASS 首页统计 共 3883 条 · 可播放视频 1806 条 · 真实示例图 2779 条 · 分类示例封面 1104 条 · 一键复制直接用
+PASS 首屏卡片24张 
+PASS 结果行 找到 3883 条，已显示 24 条
+PASS 搜索"seedance" 命中1111条
+PASS 搜索无结果空状态 
+PASS 模型筛选 Muse Image=14 找到 14 条，已显示 14 条
+PASS 分类筛选 自拍Vlog=82 找到 82 条，已显示 24 条
+PASS 画幅筛选 9:16=293 找到 293 条，已显示 24 条
+PASS 模型筛选 Seedance=553 找到 553 条，已显示 24 条
+PASS 加载更多 24->48 24->48
+PASS GitHub条目带来源链+MIT 竖屏手势舞：浅金发女生猫爪笑
+PASS 全部条目有标题正文来源许可 
+PASS 无媒体热链字段 
+PASS 可播放视频1806条 videos=1806
+PASS 视频地址全为http 
+PASS 首屏卡片带播放按钮 
+PASS 统计行含可播放 
+PASS 图片提示词944条 {"video":2939,"image":944}
+PASS 分类汉化全覆盖 映射123个
+PASS chips显示中文分类 
+PASS 分类下拉中文 
+PASS 卡片标签中文 
+PASS 搜索中文分类"电影感" 命中434条
+数据总量 3883 {"Awesome Nano Banana Pro Prompts (GitHub)":930,"Awesome AI Video Prompts · LearnPrompt awesome-seedance":878,"Awesome AI Video Prompts · awesome-MiniMax-H3-cases":684,"Awesome AI Video Prompts · lanshu-awesome-ai-video-kit":596,"自有精选库":318,"Awesome AI Video Prompts · awesome_wan-3-0-prompts":157,"Awesome AI Video Prompts 精选 (GitHub)":108,"Awesome AI Video Prompts · awesome_sora2_prompt":47,"Awesome AI Video Prompts · awesome-seedance-prompts":44,"Awesome AI Video Prompts · wan-prompts":33,"Awesome AI Video Prompts · Awesome-Veo3-Prompts":27,"Awesome AI Video Prompts · awesome-seedance":24,"Awesome Muse Prompts (GitHub)":19,"Awesome AI Video Prompts · awesome-seedance-2.5":18}
