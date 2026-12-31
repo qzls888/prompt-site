@@ -98,11 +98,19 @@ function openModal(id) {
   $('mSource').textContent = `来源：${current.source} · 许可：${current.license}` +
     (current.attribution ? ` · 署名：${current.attribution}` : '') +
     (current.upstreamCredit ? ` · 原作者：${current.upstreamCredit}` : '');
-  const mv = $('mVideo');
+  const mv = $('mVideo'), tip = $('mVideoTip');
+  tip.hidden = true;
   if (current.video) {
+    mv.referrerPolicy = 'no-referrer';
     mv.src = current.video;
     if (current.image && !current.image.startsWith('/posters/')) mv.poster = current.image; else mv.removeAttribute('poster');
     mv.hidden = false;
+    mv.load();
+    clearTimeout(mv._t);
+    mv._t = setTimeout(() => {
+      if (mv.readyState < 2) { tip.textContent = '视频加载较慢或该来源暂时播不了，可点下方「查看原文」到原站观看。'; tip.hidden = false; }
+    }, 12000);
+    mv.onerror = () => { tip.textContent = '这条视频暂时播不了，可点下方「查看原文」到原站观看。'; tip.hidden = false; };
   } else { mv.pause(); mv.removeAttribute('src'); mv.load(); mv.hidden = true; }
   const a = $('srcLink');
   if (current.sourceUrl) { a.href = current.sourceUrl; a.hidden = false; } else a.hidden = true;
@@ -115,12 +123,31 @@ function togglePreview(cover) {
   let v = cover.querySelector('video');
   if (!v) {
     v = document.createElement('video');
-    v.src = i.video; v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'metadata';
+    v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
+    v.referrerPolicy = 'no-referrer';
+    v.setAttribute('webkit-playsinline', '');
     if (i.image && !i.image.startsWith('/posters/')) v.poster = i.image;
+    v.src = i.video;
+    v.addEventListener('playing', () => { cover.classList.remove('loading'); cover.classList.add('playing'); });
+    v.addEventListener('error', () => {
+      cover.classList.remove('loading', 'playing'); cover.classList.add('verror');
+      const b = cover.querySelector('.playbtn'); if (b) b.textContent = '播不了·看原文';
+    }, true);
     cover.prepend(v);
   }
-  if (v.paused) { document.querySelectorAll('.cover video').forEach(x => { if (x !== v) x.pause(); }); v.play().catch(() => {}); cover.classList.add('playing'); }
-  else { v.pause(); cover.classList.remove('playing'); }
+  if (v.paused) {
+    document.querySelectorAll('.cover video').forEach(x => { if (x !== v) x.pause(); });
+    cover.classList.add('loading');
+    v.play().catch(() => { cover.classList.remove('loading'); });
+    clearTimeout(v._t);
+    v._t = setTimeout(() => {
+      if (v.readyState < 2) {
+        cover.classList.remove('loading');
+        const b = cover.querySelector('.playbtn'); if (b && !cover.classList.contains('playing')) b.textContent = '加载慢·再点重试';
+      }
+    }, 12000);
+  }
+  else { v.pause(); cover.classList.remove('playing', 'loading'); }
 }
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); }
