@@ -54,7 +54,7 @@ function card(i) {
   const meta = [i.ratio, i.duration].filter(Boolean).join(' · ');
   return `<article class="card">
     <div class="cover" style="background:linear-gradient(135deg,hsl(${h},65%,42%),hsl(${(h + 60) % 360},70%,30%))">
-      ${i.image ? `<img src="${esc(i.image)}" alt="${esc(i.title)}效果图" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
+      ${i.image ? `<img src="${esc(i.image.startsWith('/posters/') ? 'https://raw.githubusercontent.com/SkyNotSilent/awesome-MiniMax-H3-cases/main/public' + i.image : i.image)}" alt="${esc(i.title)}效果图" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
       <span class="kind">${i.kind === 'image' ? '🖼️' : '🎞️'}</span>
       ${meta ? `<span class="meta">${esc(meta)}</span>` : ''}
     </div>
