@@ -11,9 +11,16 @@ async function load() {
   const d = await r.json();
   const parts = await Promise.all(d.shards.map(s => fetch('data/' + s).then(x => x.json())));
   ALL = parts.flatMap(p => p.items);
+  try {
+    const covers = await fetch('data/covers.json').then(x => x.json());
+    ALL.forEach(i => {
+      if (!i.image && covers.real && covers.real[i.id]) i.image = covers.real[i.id];
+      if (!i.image && covers.category && covers.category[i.id]) { i.image = covers.category[i.id]; i._catCover = true; }
+    });
+  } catch {}
   ALL.forEach(i => i._s = (i.title + ' ' + i.model + ' ' + i.category + ' ' + (i.tags || []).join(' ') + ' ' + i.content).toLowerCase());
   const m = d.meta;
-  $('statsLine').textContent = `共 ${m.total} 条 · 有效果图 ${m.withImage || 0} 条 · 视频 ${m.byKind.video || 0} · 图片 ${m.byKind.image || 0} · ${Object.keys(m.byCategory).length} 个分类 · 一键复制直接用`;
+  $('statsLine').textContent = `共 ${m.total} 条 · 真实示例图 ${m.withRealImage || 0} 条 · 分类示例封面 ${m.withCategoryCover || 0} 条 · 视频 ${m.byKind.video || 0} · 图片 ${m.byKind.image || 0} · 一键复制直接用`;
   fillSelect('fModel', Object.keys(m.byModel));
   fillSelect('fCat', Object.keys(m.byCategory));
   fillSelect('fRatio', Object.keys(m.byRatio).filter(x => x !== '未标注'));
@@ -40,7 +47,7 @@ function apply() {
     (!model || i.model === model) && (!kind || i.kind === kind) &&
     (!cat || i.category === cat) && (!ratio || i.ratio === ratio) &&
     (!q || i._s.includes(q)));
-  if (sort === 'default') filtered.sort((a, b) => (b.image ? 1 : 0) - (a.image ? 1 : 0));
+  if (sort === 'default') filtered.sort((a, b) => ((b.image && !b._catCover) ? 1 : 0) - ((a.image && !a._catCover) ? 1 : 0));
   if (sort === 'title') filtered.sort((a, b) => a.title.localeCompare(b.title, 'zh'));
   if (sort === 'long') filtered.sort((a, b) => b.content.length - a.content.length);
   shown = 0;
@@ -56,6 +63,7 @@ function card(i) {
     <div class="cover" style="background:linear-gradient(135deg,hsl(${h},65%,42%),hsl(${(h + 60) % 360},70%,30%))">
       ${i.image ? `<img src="${esc(i.image.startsWith('/posters/') ? 'https://raw.githubusercontent.com/SkyNotSilent/awesome-MiniMax-H3-cases/main/public' + i.image : i.image)}" alt="${esc(i.title)}效果图" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
       <span class="kind">${i.kind === 'image' ? '🖼️' : '🎞️'}</span>
+      ${i._catCover ? '<span class="meta">分类示例图</span>' : ''}
       ${meta ? `<span class="meta">${esc(meta)}</span>` : ''}
     </div>
     <div class="body">
