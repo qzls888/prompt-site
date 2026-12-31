@@ -18,13 +18,13 @@ MIT 许可要求保留版权声明：Copyright (c) 2026 Muse AI Generator (https
 
 扩量导入：`python3 tools/import_freecreate.py data/prompts.json <仓库>/prompts/generated.json <仓库>/prompts/library.json <输出目录>`（外部 JSON 建议沙箱解析）。
 
-数据文件：`data/prompts.json`（meta + items）、`data/stats.json`（统计）。重建数据：
+数据文件（线上分片版，2026-12-30 上线）：`data/index.json`（meta + 分片清单）+ `data/prompts-1.json` 至 `prompts-6.json`（6 片合计 2953 条）+ `data/stats.json`（统计）。前端 `assets/app.js` 先读 index.json 再并行合并 6 分片。本地另保留合并版 `data/prompts.json` 作构建源，不上线（单文件 8.3MB 超推送接口限制）。重建数据：
 
 ```bash
 python3 tools/build_data.py <精选318.json> <getstate.json> <github的data/prompts.json> data
 ```
 
-手动加新提示词：直接往 `data/prompts.json` 的 `items` 数组加一条（字段：id/title/content/category/kind/model/ratio/tags/duration/source/sourceUrl/license），并同步改 `meta` 统计；或改源数据后跑上面的构建脚本。
+手动加新提示词：往本地 `data/prompts.json` 的 `items` 数组加一条（字段：id/title/content/category/kind/model/ratio/tags/duration/source/sourceUrl/license），同步改 `meta` 统计，再重新拆 6 分片并更新 `data/index.json` 后推送；或改源数据后跑上面的构建脚本。
 
 ## 本地运行
 
@@ -41,22 +41,11 @@ docker run -p 8080:8080 prompt-site
 # 端口可改：docker run -e PORT=80 -p 80:80 prompt-site
 ```
 
-## Altare 部署步骤（免费版 1 个应用，替换旧羊毛站）
+## 线上部署（现行：GitHub Pages）
 
-Altare 支持三种：Docker 镜像（Docker Hub/GHCR 等任意注册表）、GitHub 仓库、Edge Function。本站走 Docker 镜像最稳（官方文档 altare.gg/en/products/docker-apps）：
+线上地址：https://qzls888.github.io/prompt-site/ （仓库 qzls888/prompt-site，main 分支，2026-12-30 上线亲验 2953 条）。更新方式：改本地文件后推到仓库 main，Pages 自动重新发布，推完打开线上地址验条数与搜索。
 
-1. 构建并推送镜像到公开注册表（需 linux/amd64）：
-   ```bash
-   docker build --platform linux/amd64 -t ghcr.io/<你的GitHub名>/prompt-site:latest .
-   docker push ghcr.io/<你的GitHub名>/prompt-site:latest
-   ```
-2. 两种换法，任选：
-   - **原地换镜像（保留原地址 yangmao-v5s2.go.altare.global）**：Altare 控制台打开旧羊毛站应用 → Settings → Image → 换成新镜像、端口填 8080 → 部署。新镜像装不上会自动回滚旧镜像。CLI 等价：`altr docker set <应用名> --image ghcr.io/<名>/prompt-site:latest --port 8080`
-   - **删旧建新（新地址）**：先删旧应用腾出免费版唯一的服务器位，再 Apps → Create app → Docker image → 填镜像 Check → 端口 8080、名字 prompt-site、区域选原区域 → Create。CLI：`altr docker create prompt-site ghcr.io/<名>/prompt-site:latest --port 8080`
-3. 打开分配的 `*.go.altare.global` HTTPS 地址验收：首页条数、搜索、筛选、复制。
-4. 可选：开启 Update automatically，以后推新镜像 tag 后 15 分钟内自动部署；绑自有域名在应用 Domains 里加 CNAME。
-
-注意：Altare 不支持直接上传静态文件/zip，镜像必须先推到注册表；私有镜像需在控制台填注册表账号+token。
+历史说明：原计划部署到 Altare 替换旧羊毛站，旧羊毛站已删除；Altare 新建应用被其 Matador 账号关联要求挡住（该账号从未注册、备份中无此账号），故改走 GitHub Pages。Altare 上留有一个未启动的空应用，不要与线上版混淆。
 
 ## 验收
 

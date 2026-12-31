@@ -13,7 +13,7 @@ async function load() {
   ALL = parts.flatMap(p => p.items);
   ALL.forEach(i => i._s = (i.title + ' ' + i.model + ' ' + i.category + ' ' + (i.tags || []).join(' ') + ' ' + i.content).toLowerCase());
   const m = d.meta;
-  $('statsLine').textContent = `共 ${m.total} 条 · 视频 ${m.byKind.video || 0} · 图片 ${m.byKind.image || 0} · ${Object.keys(m.byCategory).length} 个分类 · 一键复制直接用`;
+  $('statsLine').textContent = `共 ${m.total} 条 · 有效果图 ${m.withImage || 0} 条 · 视频 ${m.byKind.video || 0} · 图片 ${m.byKind.image || 0} · ${Object.keys(m.byCategory).length} 个分类 · 一键复制直接用`;
   fillSelect('fModel', Object.keys(m.byModel));
   fillSelect('fCat', Object.keys(m.byCategory));
   fillSelect('fRatio', Object.keys(m.byRatio).filter(x => x !== '未标注'));
@@ -40,6 +40,7 @@ function apply() {
     (!model || i.model === model) && (!kind || i.kind === kind) &&
     (!cat || i.category === cat) && (!ratio || i.ratio === ratio) &&
     (!q || i._s.includes(q)));
+  if (sort === 'default') filtered.sort((a, b) => (b.image ? 1 : 0) - (a.image ? 1 : 0));
   if (sort === 'title') filtered.sort((a, b) => a.title.localeCompare(b.title, 'zh'));
   if (sort === 'long') filtered.sort((a, b) => b.content.length - a.content.length);
   shown = 0;
@@ -53,6 +54,7 @@ function card(i) {
   const meta = [i.ratio, i.duration].filter(Boolean).join(' · ');
   return `<article class="card">
     <div class="cover" style="background:linear-gradient(135deg,hsl(${h},65%,42%),hsl(${(h + 60) % 360},70%,30%))">
+      ${i.image ? `<img src="${esc(i.image)}" alt="${esc(i.title)}效果图" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
       <span class="kind">${i.kind === 'image' ? '🖼️' : '🎞️'}</span>
       ${meta ? `<span class="meta">${esc(meta)}</span>` : ''}
     </div>
