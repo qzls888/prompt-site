@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI 视频提示词库 · Muse Video / Image 提示词合集</title>
 <meta name="description" content="AI 视频与图片提示词合集：按模型、分类、画幅筛选，关键词搜全文，一键复制提示词。">
-<link rel="stylesheet" href="assets/style.css?v=20261231c">
+<link rel="stylesheet" href="assets/style.css?v=20261231d">
 </head>
 <body>
 <header class="top">
@@ -43,6 +43,7 @@
     <button class="close" id="modalClose" type="button" aria-label="关闭">✕</button>
     <h2 id="mTitle"></h2>
     <p class="badges" id="mBadges"></p>
+    <video id="mVideo" controls playsinline preload="metadata" hidden></video>
     <div class="actions">
       <button id="copyBtn" type="button">📋 复制提示词</button>
       <a id="srcLink" href="#" target="_blank" rel="noopener" hidden>查看原文 ↗</a>
@@ -53,6 +54,6 @@
 </div>
 <div class="toast" id="toast" hidden>已复制到剪贴板</div>
 
-<script src="assets/app.js?v=20261231c"></script>
+<script src="assets/app.js?v=20261231d"></script>
 </body>
 </html>

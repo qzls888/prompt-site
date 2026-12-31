@@ -18,9 +18,13 @@ async function load() {
       if (!i.image && covers.category && covers.category[i.id]) { i.image = covers.category[i.id]; i._catCover = true; }
     });
   } catch {}
+  try {
+    const videos = await fetch('data/videos.json').then(x => x.json());
+    ALL.forEach(i => { if (videos[i.id]) i.video = videos[i.id]; });
+  } catch {}
   ALL.forEach(i => i._s = (i.title + ' ' + i.model + ' ' + i.category + ' ' + (i.tags || []).join(' ') + ' ' + i.content).toLowerCase());
   const m = d.meta;
-  $('statsLine').textContent = `共 ${m.total} 条 · 真实示例图 ${m.withRealImage || 0} 条 · 分类示例封面 ${m.withCategoryCover || 0} 条 · 视频 ${m.byKind.video || 0} · 图片 ${m.byKind.image || 0} · 一键复制直接用`;
+  $('statsLine').textContent = `共 ${m.total} 条 · 可播放视频 ${m.withVideo || 0} 条 · 真实示例图 ${m.withRealImage || 0} 条 · 分类示例封面 ${m.withCategoryCover || 0} 条 · 一键复制直接用`;
   fillSelect('fModel', Object.keys(m.byModel));
   fillSelect('fCat', Object.keys(m.byCategory));
   fillSelect('fRatio', Object.keys(m.byRatio).filter(x => x !== '未标注'));
@@ -47,7 +51,7 @@ function apply() {
     (!model || i.model === model) && (!kind || i.kind === kind) &&
     (!cat || i.category === cat) && (!ratio || i.ratio === ratio) &&
     (!q || i._s.includes(q)));
-  if (sort === 'default') filtered.sort((a, b) => ((b.image && !b._catCover) ? 1 : 0) - ((a.image && !a._catCover) ? 1 : 0));
+  if (sort === 'default') filtered.sort((a, b) => ((b.video ? 2 : 0) + ((b.image && !b._catCover) ? 1 : 0)) - ((a.video ? 2 : 0) + ((a.image && !a._catCover) ? 1 : 0)));
   if (sort === 'title') filtered.sort((a, b) => a.title.localeCompare(b.title, 'zh'));
   if (sort === 'long') filtered.sort((a, b) => b.content.length - a.content.length);
   shown = 0;
@@ -60,8 +64,9 @@ function card(i) {
   const h = hue(i.category);
   const meta = [i.ratio, i.duration].filter(Boolean).join(' · ');
   return `<article class="card">
-    <div class="cover" style="background:linear-gradient(135deg,hsl(${h},65%,42%),hsl(${(h + 60) % 360},70%,30%))">
+    <div class="cover" ${i.video ? `data-play="${i.id}" title="点击播放预览"` : ''} style="background:linear-gradient(135deg,hsl(${h},65%,42%),hsl(${(h + 60) % 360},70%,30%))">
       ${i.image ? `<img src="${esc(i.image.startsWith('/posters/') ? 'https://raw.githubusercontent.com/SkyNotSilent/awesome-MiniMax-H3-cases/main/public' + i.image : i.image)}" alt="${esc(i.title)}效果图" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
+      ${i.video ? '<span class="playbtn">▶</span>' : ''}
       <span class="kind">${i.kind === 'image' ? '🖼️' : '🎞️'}</span>
       ${i._catCover ? '<span class="meta">分类示例图</span>' : ''}
       ${meta ? `<span class="meta">${esc(meta)}</span>` : ''}
@@ -93,12 +98,30 @@ function openModal(id) {
   $('mSource').textContent = `来源：${current.source} · 许可：${current.license}` +
     (current.attribution ? ` · 署名：${current.attribution}` : '') +
     (current.upstreamCredit ? ` · 原作者：${current.upstreamCredit}` : '');
+  const mv = $('mVideo');
+  if (current.video) {
+    mv.src = current.video;
+    if (current.image && !current.image.startsWith('/posters/')) mv.poster = current.image; else mv.removeAttribute('poster');
+    mv.hidden = false;
+  } else { mv.pause(); mv.removeAttribute('src'); mv.load(); mv.hidden = true; }
   const a = $('srcLink');
   if (current.sourceUrl) { a.href = current.sourceUrl; a.hidden = false; } else a.hidden = true;
   $('modal').hidden = false;
   document.body.style.overflow = 'hidden';
 }
-function closeModal() { $('modal').hidden = true; document.body.style.overflow = ''; }
+function closeModal() { const mv = $('mVideo'); mv.pause(); $('modal').hidden = true; document.body.style.overflow = ''; }
+function togglePreview(cover) {
+  const i = byId(cover.dataset.play);
+  let v = cover.querySelector('video');
+  if (!v) {
+    v = document.createElement('video');
+    v.src = i.video; v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'metadata';
+    if (i.image && !i.image.startsWith('/posters/')) v.poster = i.image;
+    cover.prepend(v);
+  }
+  if (v.paused) { document.querySelectorAll('.cover video').forEach(x => { if (x !== v) x.pause(); }); v.play().catch(() => {}); cover.classList.add('playing'); }
+  else { v.pause(); cover.classList.remove('playing'); }
+}
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); }
   catch {
@@ -112,10 +135,22 @@ async function copyText(text) {
 let qTimer;
 $('q').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(apply, 150); });
 $('grid').addEventListener('click', e => {
+  const p = e.target.closest('[data-play]');
+  if (p) { togglePreview(p); return; }
   const o = e.target.closest('[data-open]'), c = e.target.closest('[data-copy]');
   if (o) openModal(o.dataset.open);
   if (c) copyText(byId(c.dataset.copy).content);
 });
+if (matchMedia('(hover:hover)').matches) {
+  $('grid').addEventListener('mouseover', e => {
+    const p = e.target.closest('[data-play]');
+    if (p && !p.classList.contains('playing')) togglePreview(p);
+  });
+  $('grid').addEventListener('mouseout', e => {
+    const p = e.target.closest('[data-play]');
+    if (p && p.classList.contains('playing') && !p.contains(e.relatedTarget)) togglePreview(p);
+  });
+}
 ['fModel', 'fKind', 'fCat', 'fRatio', 'fSort'].forEach(id => $(id).addEventListener('change', apply));
 $('moreBtn').onclick = more;
 $('reset').onclick = () => {
